@@ -1,0 +1,43 @@
+-- Minimal fakes of the WoW API used by Core.lua.
+local stubs = { now = 0, chat = {}, frames = {}, physW = 2560, physH = 1440 }
+
+local function newTexture()
+  local t = { color = nil }
+  function t:SetColorTexture(r, g, b, a) self.color = { r, g, b, a } end
+  function t:SetPoint() end
+  function t:SetSize() end
+  function t:SetSnapToPixelGrid() end
+  function t:SetTexelSnappingBias() end
+  function t:Show() end
+  return t
+end
+
+function CreateFrame(kind, name, parent)
+  local f = { scripts = {}, events = {}, textures = {}, scale = 1, parent = parent }
+  function f:SetIgnoreParentScale(v) self.ignoreParentScale = v end
+  function f:SetScale(s) self.scale = s end
+  function f:SetPoint(...) self.point = { ... } end
+  function f:SetSize(w, h) self.w, self.h = w, h end
+  function f:SetFrameStrata(s) self.strata = s end
+  function f:SetFrameLevel() end
+  function f:Show() self.shown = true end
+  function f:Hide() self.shown = false end
+  function f:IsShown() return self.shown == true end
+  function f:SetScript(n, fn) self.scripts[n] = fn end
+  function f:RegisterEvent(e) self.events[e] = true end
+  function f:CreateTexture() local t = newTexture(); table.insert(self.textures, t); return t end
+  table.insert(stubs.frames, f)
+  return f
+end
+
+UIParent = CreateFrame("Frame")
+WorldFrame = CreateFrame("Frame")
+function GetPhysicalScreenSize() return stubs.physW, stubs.physH end
+function GetTime() return stubs.now end
+SlashCmdList = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) table.insert(stubs.chat, msg) end }
+function issecretvalue(v) return v == "SECRET" end
+function UnitName() return "Ana" end
+function UnitGUID() return "Player-1-ANA" end
+
+return stubs

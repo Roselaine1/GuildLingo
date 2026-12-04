@@ -1,0 +1,8 @@
+## Interface: 16001, 16002
+## Title: GuildLingo
+## Notes: Chat bridge for the GuildLingo translator
+## Author: Roselaine1
+## Version: 0.2.7
+
+Bridge.lua
+Core.lua

@@ -1,0 +1,1 @@
+"""GuildLingo desktop app."""

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guildlingo"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "mss", "pywin32; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["guildlingo"]
+
+[tool.setuptools.package-data]
+guildlingo = ["data/*.json"]

@@ -62,6 +62,32 @@ def main() -> None:
         img = np.asarray(shot)[:, :, [2, 1, 0]].copy()
         report("Screen corner capture (0,0)", img)
         mss.tools.to_png(img.tobytes(), (img.shape[1], img.shape[0]), output=str(out / "capture_screen.png"))
+    # -- can the strip be read through a cover? (needed to hide it completely)
+    print("\n== Window capture test (for hiding the strip completely) ==")
+    try:
+        import time as _t
+        from .capture import WowPrintWindowCapture, looks_black
+        wc = WowPrintWindowCapture()
+        t0 = _t.monotonic()
+        img = wc.grab()
+        ms = (_t.monotonic() - t0) * 1000
+        if img is None:
+            print("  window capture: no image (WoW not found or minimized)")
+        elif looks_black(img):
+            print(f"  window capture: BLACK image ({ms:.0f} ms) -> not supported here; the strip can't be hidden")
+        else:
+            mss.tools.to_png(img.tobytes(), (img.shape[1], img.shape[0]), output=str(out / "capture_printwindow.png"))
+            geo = detect_geometry(img)
+            ok = bool(geo and decode_strip(img, *geo))
+            print(f"  window capture: works ({ms:.0f} ms per grab); strip readable: {ok}")
+            if ok and ms < 25:
+                print('  -> You can hide the strip: in settings.json set "capture": "window" and "hide_strip": true')
+            elif ok:
+                print("  -> Works but is slow; hiding the strip may cost some FPS. Try it and see.")
+            else:
+                print("  -> The strip wasn't on screen at that moment; type in chat and run this again")
+    except Exception as e:
+        print(f"  window capture failed: {e}")
     print(f"\nSaved PNGs in {out}")
 
 

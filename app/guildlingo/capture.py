@@ -6,6 +6,11 @@ from typing import Protocol
 import numpy as np
 
 
+def looks_black(img: np.ndarray) -> bool:
+    """True if a capture is (nearly) all black, which is what window capture returns for many DirectX games."""
+    return img is None or img.size == 0 or int(img.max()) <= 8
+
+
 class CaptureSource(Protocol):
     def client_rect(self) -> tuple[int, int, int, int] | None:
         """WoW's client area on screen (x, y, width, height), or None when WoW isn't running or is minimized."""
@@ -61,3 +66,43 @@ class WowWindowCapture:
         shot = self._sct.grab({"left": left, "top": top, "width": self.width, "height": self.height})
         bgra = np.asarray(shot)
         return bgra[:, :, [2, 1, 0]].copy()
+
+
+class WowPrintWindowCapture(WowWindowCapture):
+    """Reads WoW's own picture with PrintWindow(PW_RENDERFULLCONTENT) instead of the screen, so a window
+    covering the strip doesn't block it. Not every DirectX game supports this: check with Diagnose.bat
+    (a black image means it doesn't work here)."""
+
+    PW_RENDERFULLCONTENT = 2
+
+    def grab(self) -> np.ndarray | None:
+        import ctypes
+
+        import win32gui
+        import win32ui
+
+        hwnd = self._find_window()
+        if not hwnd or win32gui.IsIconic(hwnd):
+            return None
+        _l, _t, cw, ch = win32gui.GetClientRect(hwnd)
+        if cw <= 0 or ch <= 0:
+            return None
+        hwnd_dc = win32gui.GetWindowDC(hwnd)
+        src = win32ui.CreateDCFromHandle(hwnd_dc)
+        mem = src.CreateCompatibleDC()
+        bmp = win32ui.CreateBitmap()
+        try:
+            bmp.CreateCompatibleBitmap(src, cw, ch)
+            mem.SelectObject(bmp)
+            # flag 1 (client area only) | 2 (render full content, needed for DirectX windows)
+            ok = ctypes.windll.user32.PrintWindow(hwnd, mem.GetSafeHdc(), 1 | self.PW_RENDERFULLCONTENT)
+            if not ok:
+                return None
+            raw = bmp.GetBitmapBits(True)
+            img = np.frombuffer(raw, dtype=np.uint8).reshape(ch, cw, 4)
+            return img[: self.height, : self.width, [2, 1, 0]].copy()
+        finally:
+            win32gui.DeleteObject(bmp.GetHandle())
+            mem.DeleteDC()
+            src.DeleteDC()
+            win32gui.ReleaseDC(hwnd, hwnd_dc)

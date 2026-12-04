@@ -149,7 +149,12 @@ def main() -> None:
         saved = tuple(json.loads(geo_file.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError):
         saved = None
-    loop = BridgeLoop(WowWindowCapture(), initial_geometry=saved,
+    if settings.get("capture") == "window":
+        from .capture import WowPrintWindowCapture
+        source = WowPrintWindowCapture()
+    else:
+        source = WowWindowCapture()
+    loop = BridgeLoop(source, initial_geometry=saved,
                       on_geometry=lambda g: geo_file.write_text(json.dumps(list(g)), encoding="utf-8"))
     capture = loop.source
     view = None
@@ -160,7 +165,9 @@ def main() -> None:
             from .textclean import visible_text
             model = OverlayModel(settings.get("overlay_seconds", 30), settings.get("popup_seconds", 8),
                                  settings.get("overlay_lines", 6))
-            view = OverlayView(model, capture, cover_strip=bool(settings.get("hide_strip")))
+            # the cover only works with window capture: screen capture would just read the black cover
+            cover = bool(settings.get("hide_strip")) and settings.get("capture") == "window"
+            view = OverlayView(model, capture, cover_strip=cover)
         except Exception as e:  # no tkinter, or not on Windows: keep the console
             print(f"-- overlay unavailable ({e}); translations stay in this window", flush=True)
             view = None

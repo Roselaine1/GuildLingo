@@ -35,7 +35,17 @@ WorldFrame = CreateFrame("Frame")
 function GetPhysicalScreenSize() return stubs.physW, stubs.physH end
 function GetTime() return stubs.now end
 SlashCmdList = {}
-DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) table.insert(stubs.chat, msg) end }
+stubs.cf = { left = 20, top = 300, width = 430, height = 120, scale = 1, alpha = 1, visible = true }
+DEFAULT_CHAT_FRAME = {
+  AddMessage = function(_, msg) table.insert(stubs.chat, msg) end,
+  GetLeft = function() return stubs.cf.left end,
+  GetTop = function() return stubs.cf.top end,
+  GetWidth = function() return stubs.cf.width end,
+  GetHeight = function() return stubs.cf.height end,
+  GetEffectiveScale = function() return stubs.cf.scale end,
+  GetEffectiveAlpha = function() return stubs.cf.alpha end,
+  IsVisible = function() return stubs.cf.visible end,
+}
 function issecretvalue(v) return v == "SECRET" end
 function UnitName() return "Ana" end
 function UnitGUID() return "Player-1-ANA" end

@@ -148,6 +148,7 @@ function Core.OnEvent(event, text, sender, _, _, _, _, _, _, channelBaseName, _,
   if event == "PLAYER_LOGIN" then
     calibrate()
     sendIdentity(UnitName("player"))
+    Core.CheckChatFrame(GetTime(), true)
     return
   elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
     rescale()
@@ -170,6 +171,37 @@ function Core.OnEvent(event, text, sender, _, _, _, _, _, _, channelBaseName, _,
   Core.Enqueue("C", { key, sender or "", text })
 end
 
+-- ---------------------------------------------------------------------------
+-- Chat frame position for the overlay (physical pixels from the client's top-left)
+-- ---------------------------------------------------------------------------
+local lastFrame, lastFrameCheck = nil, nil
+
+function Core.ChatFrameGeometry()
+  local f = DEFAULT_CHAT_FRAME
+  if not f then return nil end
+  local left, top, w, h = f:GetLeft(), f:GetTop(), f:GetWidth(), f:GetHeight()
+  local scale, alpha, visible = f:GetEffectiveScale(), f:GetEffectiveAlpha(), f:IsVisible()
+  for _, v in ipairs({ left, top, w, h, scale, alpha }) do
+    if v == nil or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return nil end
+  end
+  local _, physH = GetPhysicalScreenSize()
+  local k = scale * physH / 768
+  local function r(x) return tostring(math.floor(x + 0.5)) end
+  return { r(left * k), r(physH - top * k), r(w * k), r(h * k), (visible and alpha > 0.05) and "1" or "0" }
+end
+
+function Core.CheckChatFrame(now, force)
+  if not force and lastFrameCheck and now - lastFrameCheck < 0.5 then return end
+  lastFrameCheck = now
+  local ok, geo = pcall(Core.ChatFrameGeometry)
+  if not ok or not geo then return end
+  local key = table.concat(geo, ",")
+  if force or key ~= lastFrame then
+    lastFrame = key
+    Core.Enqueue("F", geo)
+  end
+end
+
 local events = CreateFrame("Frame")
 Core.eventFrame = events
 for _, e in ipairs({ "PLAYER_LOGIN", "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "CHAT_MSG_CHANNEL" }) do
@@ -183,7 +215,9 @@ events:SetScript("OnEvent", function(_, event, ...)
 end)
 -- Drives the send queue. Not on the strip: WoW stops OnUpdate on hidden frames.
 events:SetScript("OnUpdate", function()
-  Core.Tick(GetTime())
+  local now = GetTime()
+  Core.CheckChatFrame(now)
+  Core.Tick(now)
 end)
 
 -- ---------------------------------------------------------------------------

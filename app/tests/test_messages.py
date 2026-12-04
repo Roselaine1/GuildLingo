@@ -34,3 +34,10 @@ def test_split_sizes_and_seq():
 def test_identity_roundtrip():
     assert encode_message(Identity("Ana Torres")) == "I\x1fAna Torres".encode()
     assert decode_message(encode_message(Identity("Ana Torres"))) == Identity("Ana Torres")
+
+
+def test_chat_frame_roundtrip():
+    f = ChatFrame(38, 878, 806, 225, True)
+    assert encode_message(f) == "F\x1f38\x1f878\x1f806\x1f225\x1f1".encode()
+    assert decode_message(encode_message(f)) == f
+    assert decode_message(b"F\x1f1\x1f2\x1fx\x1f4\x1f1") is None

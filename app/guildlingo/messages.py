@@ -23,6 +23,16 @@ class Calibration:
 
 
 @dataclass(frozen=True)
+class ChatFrame:
+    """WoW chat frame position in physical pixels from the client area's top-left."""
+    left: int
+    top: int
+    width: int
+    height: int
+    shown: bool
+
+
+@dataclass(frozen=True)
 class Identity:
     name: str
 
@@ -38,6 +48,8 @@ def encode_message(m: ChatMessage | Calibration | Identity) -> bytes:
         fields = ["K", m.version, m.text]
     elif isinstance(m, Identity):
         fields = ["I", m.name]
+    elif isinstance(m, ChatFrame):
+        fields = ["F", str(m.left), str(m.top), str(m.width), str(m.height), "1" if m.shown else "0"]
     else:
         raise TypeError(type(m))
     return SEP.join(_clean(f) for f in fields).encode("utf-8")
@@ -54,6 +66,12 @@ def decode_message(payload: bytes) -> ChatMessage | Calibration | Identity | Non
         return Calibration(parts[1], parts[2])
     if parts[0] == "I" and len(parts) == 2:
         return Identity(parts[1])
+    if parts[0] == "F" and len(parts) == 6:
+        try:
+            l, t, w, h = (int(x) for x in parts[1:5])
+        except ValueError:
+            return None
+        return ChatFrame(l, t, w, h, parts[5] == "1")
     return None
 
 

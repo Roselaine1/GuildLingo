@@ -185,6 +185,32 @@ for _ = 1, 30 do
 end
 check(cals == 1, "one calibration for a burst of setup events, got " .. cals)
 
+-- chat frame geometry for the overlay (physical pixels from the client's top-left)
+stubs.physH = 1440
+drainAll()
+local function nextF()
+  for _ = 1, 30 do
+    local before = Core.sentChunks
+    Core.Tick(stubs.now); stubs.now = stubs.now + 0.1
+    if Core.sentChunks > before then
+      local p = drawnChunk().payload
+      if p:sub(1, 1) == "F" then return p end
+    end
+  end
+end
+Core.CheckChatFrame(stubs.now, true)
+check(nextF() == Bridge.EncodeMessage("F", { "38", "878", "806", "225", "1" }), "frame geometry sent")
+Core.CheckChatFrame(stubs.now + 1)
+check(Core.QueueLength() == 0, "only on change")
+stubs.cf.alpha = 0
+Core.CheckChatFrame(stubs.now + 2)
+check(nextF() == Bridge.EncodeMessage("F", { "38", "878", "806", "225", "0" }), "faded chat -> shown 0")
+stubs.cf.alpha = 1
+stubs.cf.left = "SECRET"
+local okF = pcall(Core.CheckChatFrame, stubs.now + 3)
+check(okF and Core.QueueLength() == 0, "secret geometry skipped")
+stubs.cf.left = 20
+
 -- /gl status
 SlashCmdList.GUILDLINGO("")
 check(#stubs.chat > 0 and stubs.chat[#stubs.chat]:find("queue=0") ~= nil, "/gl prints status")

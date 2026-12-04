@@ -33,6 +33,7 @@ class Translator:
         self.own_name = own_name.lower() if own_name else None
         self.translate_own = translate_own  # test mode: translate the player's own lines (not the WHISPER_INFORM echo)
         self._context: dict[str, deque] = defaultdict(lambda: deque(maxlen=CONTEXT_LINES))
+        self._last_lang: dict[str, str] = {}
 
     def set_own_name(self, name: str) -> None:
         self.own_name = name.strip().lower() or None
@@ -58,6 +59,9 @@ class Translator:
             lang = guess(msg.text)
             if lang is None or lang == "en":
                 return None
+            self._last_lang[msg.channel] = lang  # replies on this channel go out in this language
+            if msg.channel == "WHISPER":
+                self._last_lang["WHISPER:" + msg.sender.strip().lower()] = lang
             remembered = self.memory.get(lang, clean)
             if remembered is not None:
                 return Result(msg, lang, restore(remembered, pieces), None, "memory")
@@ -83,6 +87,15 @@ class Translator:
             return Result(msg, t.lang, english, t.tone, "model")
         finally:
             context.append(f"{msg.sender}: {visible_text(msg.text)}")
+
+    def last_lang(self, target: str) -> str | None:
+        """Language last seen from the other side of a reply target (GUILD, PARTY, WHISPER:<name>...)."""
+        if target.startswith("WHISPER:"):
+            return self._last_lang.get("WHISPER:" + target[8:].strip().lower()) or self._last_lang.get("WHISPER")
+        return self._last_lang.get(target)
+
+    def context_for(self, target: str) -> list[str]:
+        return list(self._context["WHISPER" if target.startswith("WHISPER:") else target])
 
     def close(self) -> None:
         self.memory.save()

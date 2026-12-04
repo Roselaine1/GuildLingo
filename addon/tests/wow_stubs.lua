@@ -48,6 +48,14 @@ DEFAULT_CHAT_FRAME = {
 }
 function issecretvalue(v) return v == "SECRET" end
 function UnitName() return "Ana" end
+stubs.timers, stubs.opened = {}, {}
+C_Timer = { After = function(_, fn) table.insert(stubs.timers, fn) end }
+stubs.editBox = { attrs = {} }
+function stubs.editBox:SetAttribute(k, v) self.attrs[k] = v end
+function ChatFrame_OpenChat(text) table.insert(stubs.opened, text); if stubs.openFails then error("boom") end end
+function ChatEdit_GetActiveWindow() return stubs.editBox end
+function ChatEdit_UpdateHeader(eb) eb.headerUpdated = true end
+function stubs.runTimers() local t = stubs.timers; stubs.timers = {}; for _, f in ipairs(t) do f() end end
 function UnitGUID() return "Player-1-ANA" end
 
 return stubs

@@ -33,6 +33,13 @@ class ChatFrame:
 
 
 @dataclass(frozen=True)
+class ReplyRequest:
+    """/tr from the player: English text to translate for a target (GUILD, PARTY, ..., WHISPER:<name>)."""
+    target: str
+    english: str
+
+
+@dataclass(frozen=True)
 class Identity:
     name: str
 
@@ -48,6 +55,8 @@ def encode_message(m: ChatMessage | Calibration | Identity) -> bytes:
         fields = ["K", m.version, m.text]
     elif isinstance(m, Identity):
         fields = ["I", m.name]
+    elif isinstance(m, ReplyRequest):
+        fields = ["T", m.target, m.english]
     elif isinstance(m, ChatFrame):
         fields = ["F", str(m.left), str(m.top), str(m.width), str(m.height), "1" if m.shown else "0"]
     else:
@@ -66,6 +75,8 @@ def decode_message(payload: bytes) -> ChatMessage | Calibration | Identity | Non
         return Calibration(parts[1], parts[2])
     if parts[0] == "I" and len(parts) == 2:
         return Identity(parts[1])
+    if parts[0] == "T" and len(parts) == 3:
+        return ReplyRequest(parts[1], parts[2])
     if parts[0] == "F" and len(parts) == 6:
         try:
             l, t, w, h = (int(x) for x in parts[1:5])

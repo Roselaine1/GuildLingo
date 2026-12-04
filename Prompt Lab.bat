@@ -1,6 +1,6 @@
 @echo off
 title GuildLingo Prompt Lab
-cd /d "%~dp0GuildLingo-app"
+cd /d "%~dp0app"
 echo Testing qwen3:8b ...
 python -m guildlingo.promptlab qwen3:8b
 echo.

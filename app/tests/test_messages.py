@@ -41,3 +41,9 @@ def test_chat_frame_roundtrip():
     assert encode_message(f) == "F\x1f38\x1f878\x1f806\x1f225\x1f1".encode()
     assert decode_message(encode_message(f)) == f
     assert decode_message(b"F\x1f1\x1f2\x1fx\x1f4\x1f1") is None
+
+
+def test_reply_request_roundtrip():
+    r = ReplyRequest("WHISPER:Luis Vega", "want to run a dungeon?")
+    assert encode_message(r) == "T\x1fWHISPER:Luis Vega\x1fwant to run a dungeon?".encode()
+    assert decode_message(encode_message(r)) == r

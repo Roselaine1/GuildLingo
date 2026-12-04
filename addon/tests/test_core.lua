@@ -211,6 +211,62 @@ local okF = pcall(Core.CheckChatFrame, stubs.now + 3)
 check(okF and Core.QueueLength() == 0, "secret geometry skipped")
 stubs.cf.left = 20
 
+-- /tr replies
+local function lastT()
+  local found
+  for _ = 1, 40 do
+    local before = Core.sentChunks
+    Core.Tick(stubs.now); stubs.now = stubs.now + 0.1
+    if Core.sentChunks > before then
+      local p = drawnChunk().payload
+      if p:sub(1, 1) == "T" then found = p end
+    end
+  end
+  return found
+end
+drainAll()
+Core.lastTarget = nil
+SlashCmdList.GUILDLINGOTR("yes! what time?")
+check(lastT() == Bridge.EncodeMessage("T", { "GUILD", "yes! what time?" }), "default target guild")
+Core.OnEvent("CHAT_MSG_PARTY", "esperen tantito", "Luis Vega", "", "", "", "", 0, 0, "", 0, 9, "Player-2-LUIS")
+drainAll()
+SlashCmdList.GUILDLINGOTR("ok, coming")
+check(lastT() == Bridge.EncodeMessage("T", { "PARTY", "ok, coming" }), "tr uses last speaker channel")
+Core.OnEvent("CHAT_MSG_GUILD", "mine", "Ana Torres", "", "", "", "", 0, 0, "", 0, 10, "Player-1-ANA")
+drainAll()
+SlashCmdList.GUILDLINGOTR("still party")
+check(lastT() == Bridge.EncodeMessage("T", { "PARTY", "still party" }), "own lines don't change the target")
+Core.OnEvent("CHAT_MSG_WHISPER", "oye", "Neto Rivera", "", "", "", "", 0, 0, "", 0, 11, "Player-3-NETO")
+drainAll()
+SlashCmdList.GUILDLINGOTR("hey")
+check(lastT() == Bridge.EncodeMessage("T", { "WHISPER:Neto Rivera", "hey" }), "reply to whisperer")
+SlashCmdList.GUILDLINGOTRG("hola guild")
+check(lastT() == Bridge.EncodeMessage("T", { "GUILD", "hola guild" }), "channel commands: g")
+SlashCmdList.GUILDLINGOTRR("pull in 5")
+check(lastT() == Bridge.EncodeMessage("T", { "RAID", "pull in 5" }), "channel commands: r")
+SlashCmdList.GUILDLINGOTRW("Luis Vega want to run a dungeon?")
+check(lastT() == Bridge.EncodeMessage("T", { "WHISPER:Luis Vega", "want to run a dungeon?" }), "trw parsing")
+local chatBefore = #stubs.chat
+SlashCmdList.GUILDLINGOTRW("Luis")
+check(Core.QueueLength() == 0 and #stubs.chat > chatBefore, "trw without text shows usage")
+SlashCmdList.GUILDLINGOTR("")
+check(lastT() == Bridge.EncodeMessage("T", { "WHISPER:Luis Vega", "want to run a dungeon?" }), "retry resends last")
+stubs.timers, stubs.opened, stubs.editBox.attrs = {}, {}, {}
+SlashCmdList.GUILDLINGOTRP("brb")
+check(#stubs.opened == 0, "chat not opened inside the command")
+stubs.runTimers()
+check(#stubs.opened == 1 and stubs.editBox.attrs.chatType == "PARTY" and stubs.editBox.headerUpdated, "open chat called next frame")
+stubs.editBox.attrs = {}
+SlashCmdList.GUILDLINGOTRW("Luis Vega hi")
+stubs.runTimers()
+check(stubs.editBox.attrs.chatType == "WHISPER" and stubs.editBox.attrs.tellTarget == "Luis Vega", "whisper chat opened to target")
+stubs.openFails = true
+SlashCmdList.GUILDLINGOTRG("x y")
+local okOpen = pcall(stubs.runTimers)
+check(okOpen, "open chat errors are caught")
+stubs.openFails = false
+drainAll()
+
 -- /gl status
 SlashCmdList.GUILDLINGO("")
 check(#stubs.chat > 0 and stubs.chat[#stubs.chat]:find("queue=0") ~= nil, "/gl prints status")

@@ -1,6 +1,6 @@
 @echo off
 title GuildLingo Prompt Lab (TranslateGemma)
-cd /d "%~dp0GuildLingo-app"
+cd /d "%~dp0app"
 echo This compares Google's TranslateGemma translation models. Download them yourself first:
 echo     ollama pull translategemma:4b
 echo     ollama pull translategemma:12b

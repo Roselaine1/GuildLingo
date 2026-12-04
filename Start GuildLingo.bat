@@ -1,6 +1,6 @@
 @echo off
 title GuildLingo
-cd /d "%~dp0GuildLingo-app"
+cd /d "%~dp0app"
 python -c "import numpy, mss, win32gui" 2>nul
 if errorlevel 1 (
   echo GuildLingo needs three Python packages that are not installed yet.

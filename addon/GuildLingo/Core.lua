@@ -11,6 +11,9 @@ local queue, head, tail = {}, 1, 0 -- FIFO of 381-byte chunk arrays (explicit in
 local nextSeq, nextMsgId = 0, 0
 local lastDraw = nil
 
+local REPLYABLE = { GUILD = true, OFFICER = true, PARTY = true, RAID = true, INSTANCE = true,
+  WHISPER = true, SAY = true }
+
 local CHANNEL_KEYS = {
   CHAT_MSG_GUILD = "GUILD",
   CHAT_MSG_OFFICER = "OFFICER",
@@ -169,6 +172,9 @@ function Core.OnEvent(event, text, sender, _, _, _, _, _, _, channelBaseName, _,
     sendIdentity(sender)
   end
   Core.Enqueue("C", { key, sender or "", text })
+  if not (guid and guid == UnitGUID("player")) and REPLYABLE[key] then
+    Core.lastTarget = (key == "WHISPER") and ("WHISPER:" .. (sender or "")) or key
+  end
 end
 
 -- ---------------------------------------------------------------------------
@@ -219,6 +225,71 @@ events:SetScript("OnUpdate", function()
   Core.CheckChatFrame(now)
   Core.Tick(now)
 end)
+
+-- ---------------------------------------------------------------------------
+-- /tr: type English, get the translation on the clipboard (the app does the
+-- translating), with WoW's chat box opened on the right channel. Nothing is sent
+-- automatically: the player presses Ctrl+V and Enter.
+-- ---------------------------------------------------------------------------
+local CHAT_TYPES = { GUILD = "GUILD", OFFICER = "OFFICER", PARTY = "PARTY", RAID = "RAID",
+  INSTANCE = "INSTANCE_CHAT", SAY = "SAY" }
+
+local function say(msg)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff5ec8b8GuildLingo|r: " .. msg)
+end
+
+local function openChat(target)
+  C_Timer.After(0, function()
+    pcall(function()
+      if ChatFrameUtil and ChatFrameUtil.OpenChat then
+        ChatFrameUtil.OpenChat("")
+      elseif ChatFrame_OpenChat then
+        ChatFrame_OpenChat("")
+      end
+      local eb = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+      if not eb then return end
+      local whisperTo = target:match("^WHISPER:(.+)$")
+      if whisperTo then
+        eb:SetAttribute("chatType", "WHISPER")
+        eb:SetAttribute("tellTarget", whisperTo)
+      else
+        eb:SetAttribute("chatType", CHAT_TYPES[target] or "GUILD")
+      end
+      if ChatEdit_UpdateHeader then ChatEdit_UpdateHeader(eb) end
+    end)
+  end)
+end
+
+function Core.Reply(target, text)
+  text = (text or ""):match("^%s*(.-)%s*$")
+  if text == "" then
+    if not Core.lastRequest then
+      say("type /tr followed by your message in English")
+      return
+    end
+    target, text = Core.lastRequest[1], Core.lastRequest[2]
+  end
+  Core.lastRequest = { target, text }
+  Core.Enqueue("T", { target, text })
+  openChat(target)
+end
+
+SLASH_GUILDLINGOTR1 = "/tr"
+SlashCmdList.GUILDLINGOTR = function(msg) Core.Reply(Core.lastTarget or "GUILD", msg) end
+for cmd, target in pairs({ G = "GUILD", O = "OFFICER", P = "PARTY", R = "RAID", I = "INSTANCE", S = "SAY" }) do
+  _G["SLASH_GUILDLINGOTR" .. cmd .. "1"] = "/tr" .. cmd:lower()
+  SlashCmdList["GUILDLINGOTR" .. cmd] = function(msg) Core.Reply(target, msg) end
+end
+SLASH_GUILDLINGOTRW1 = "/trw"
+SlashCmdList.GUILDLINGOTRW = function(msg)
+  -- Forever names are "First Surname": the first two words are the name
+  local first, last, text = (msg or ""):match("^%s*(%S+)%s+(%S+)%s+(.-)%s*$")
+  if not first or text == "" then
+    say("usage: /trw First Surname your message")
+    return
+  end
+  Core.Reply("WHISPER:" .. first .. " " .. last, text)
+end
 
 -- ---------------------------------------------------------------------------
 -- /gl

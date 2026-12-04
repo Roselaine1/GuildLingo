@@ -38,6 +38,11 @@ class Translator:
     def set_own_name(self, name: str) -> None:
         self.own_name = name.strip().lower() or None
 
+    def is_own(self, msg: ChatMessage) -> bool:
+        """The player's own line (whatever the test-mode setting says)."""
+        return msg.channel == "WHISPER_INFORM" or (self.own_name is not None
+                                                   and msg.sender.strip().lower() == self.own_name)
+
     def _is_own(self, msg: ChatMessage) -> bool:
         if msg.channel == "WHISPER_INFORM":
             return True

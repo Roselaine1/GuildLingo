@@ -1,91 +1,82 @@
-# GuildLingo 0.3.0: live translation in an overlay over your WoW chat
+# GuildLingo 0.4.0
 
-Chat from WoW is translated by your local model (Ollama, `qwen3:8b`) and shown in a thin strip right above your WoW chat frame. The console window shows the same lines and status.
+Live translation of WoW: Forever chat with a local AI model (Ollama) that runs on your own PC.
+- **Reading:** foreign-language chat is translated into English and shown in a thin strip right above your chat frame.
+- **Replying:** type `/tr` plus your message in English, and the translation is waiting on your clipboard. You press **Ctrl+V** and **Enter** yourself.
 
-## 1. Install or update the addon
+GuildLingo never sends chat for you and never downloads or runs anything by itself.
 
-1. Copy the `GuildLingo` folder into `World of Warcraft\_forever_\Interface\AddOns\`, replacing the old one. It holds `Bridge.lua`, `Core.lua`, `GuildLingo.toc` and `GuildLingo_Forever.toc`.
-2. In WoW, type `/reload`.
+## One-time setup
 
-The colored strip in the top-left corner now only shows for a moment when a chat line is sent. When chat is quiet, nothing is visible.
+1. **Get the repo** with GitHub Desktop (File → Clone repository → `GuildLingo`). Note where it lands, e.g. `C:\Users\<you>\Documents\GitHub\GuildLingo`.
+2. **Link the addon** so WoW always uses the repo's copy. Delete any old `GuildLingo` folder in AddOns first. Then open a Command Prompt and run this once, using your real paths:
+   ```
+   mklink /J "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns\GuildLingo" "C:\Users\<you>\Documents\GitHub\GuildLingo\addon\GuildLingo"
+   ```
+3. **Python packages** (GuildLingo never installs these itself):
+   ```
+   python -m pip install numpy mss pywin32
+   ```
+4. **Ollama** running, with the model downloaded: `ollama pull qwen3:8b`.
+5. **In WoW:**
+   - **Options → Social → Censor Messages:** set it to **No-one**, and untick **Mature Language Filter**. Otherwise WoW hides slang-heavy lines from addons.
+   - **Display mode:** **Windowed** or **Windowed (Fullscreen)**.
 
-## 1b. Turn off WoW's message censoring
+## Updating
 
-In **Options → Social**, set **Censor Messages** to **No-one**, and untick **Mature Language Filter**. Otherwise WoW replaces messages it thinks are rude (common Mexican slang like *wey* triggers it) with "Message from … is potentially inappropriate", and addons never see the real text. GuildLingo skips those placeholders.
+In GitHub Desktop, click **Fetch origin**, then **Pull**. In WoW, type `/reload`, and restart **Start GuildLingo.bat**. Thanks to the link from setup step 2, the addon updates along with everything else.
 
-## 1c. Python packages (once)
+## Using it
 
-GuildLingo never downloads or installs anything by itself. Install its three packages once from a Command Prompt:
+Double-click **`Start GuildLingo.bat`**. To stop it, close its console window.
 
-```
-python -m pip install numpy mss pywin32
-```
+### Reading chat
 
-If one is missing, the launchers tell you and stop.
+- Translations appear above your chat frame as `[G] Name:` in the channel's color, with the English underneath, and fade after 30 seconds.
+- **Click a line** to show the original and the slang notes. Clicking doesn't take focus from WoW, and empty space passes clicks through to the game.
+- If your chat frame is hidden or faded, new lines only pop up for 8 seconds.
+- English lines, your own lines and short lines like "gg" aren't translated. Laughter shows as "(laughing)".
 
-## 2. Make sure Ollama is running
+### Replying
 
-Ollama should be in your system tray. If you closed it, start it from the Start menu. GuildLingo loads the model when WoW is open and frees your graphics card 60 seconds after WoW closes.
+| Command | Sends to |
+|---|---|
+| `/tr <English>` | the channel of the last person who spoke (guild, party, raid, instance, say, or whoever whispered you) |
+| `/trg` `/tro` `/trp` `/trr` `/tri` `/trs` | guild, officer, party, raid, instance, say |
+| `/trw First Surname <English>` | a whisper to that player |
+| `/tr` on its own | the last request again (asks the model for another try) |
 
-## 3. Start GuildLingo
+How a reply works:
+1. You press Enter on your `/tr` line.
+2. WoW's chat box reopens on the right channel, and the clipboard is cleared.
+3. About a second later you hear a soft beep. The overlay shows the translation, what it **says back** in English, and **Ctrl+V ready**.
+4. You press **Ctrl+V**, read it, and press **Enter**.
 
-Double-click **`Start GuildLingo.bat`** and leave the window open next to WoW. Spanish or other foreign lines get their English printed right under them:
+Details:
+- Replies use the language that channel or person speaks (Mexican Spanish by default), in casual gamer style.
+- Replies use feminine forms by default. Set `"reply_as"` in `settings.json` to `""` to turn that off.
+- Long replies are split into parts that fit WoW's limit. After you send part 1, part 2 is put on your clipboard: press Enter, then Ctrl+V again.
 
-```
-06:20:14.201 [GUILD] Chuyito Ramos: nmms wey ya llegue alv
-             → No way dude, I finally made it lol (es)
-```
+## Your files
 
-- English lines, your own lines, and short lines like "gg" or "lol" get no translation.
-- Laughter such as "jajaja" shows as "(laughing)".
-- Lines seen before come from memory instantly.
-- The first translation after starting can take a few seconds while the model loads.
+The console window's first line shows the folder (usually `%APPDATA%\GuildLingo`):
+- **`glossary.json`**: your guild's nicknames and slang, e.g. `{"keep_names": ["Chuy"], "es": {"jalas": "you in?"}}`
+- **`settings.json`**:
+  - `"model"`
+  - `"overlay"`, `"overlay_seconds"`, `"popup_seconds"`, `"overlay_lines"`
+  - `"reply_as"`
+  - `"capture"`, `"hide_strip"`
+- **`log\`**: one file per day of translations. It stays on your PC.
 
-## The overlay
+## Tools
 
-- English lines appear just above your chat frame as `[G] Name:` (in the channel's chat color), with the English underneath. They fade after 30 seconds.
-- **Click a line** to show the original and the slang notes, and click it again to hide them. Clicking doesn't take focus away from WoW. Empty space passes clicks through to the game.
-- If your chat frame is hidden or faded (for example by your UI addon), only new lines pop up for 8 seconds.
-- The overlay hides whenever WoW isn't the window in front.
-- It needs WoW in **windowed** or **windowed (fullscreen)** mode.
-- To stop GuildLingo, close its console window.
+- **Start GuildLingo (test mode).bat:** also translates your own lines, for whisper-yourself tests.
+- **Diagnose.bat:** shows what the app sees. Its last section says whether you can **hide the color strip completely**. If it reports "works … strip readable: True", set `"capture": "window"` and `"hide_strip": true` in `settings.json`.
+- **Prompt Lab.bat** and **Prompt Lab (TranslateGemma).bat:** compare models and prompt styles. Download any model first with `ollama pull …`.
+- **Start Bridge Test.bat:** prints raw chat from the addon.
 
-Settings in `settings.json`: `"overlay"` (true/false), `"overlay_seconds"`, `"popup_seconds"`, `"overlay_lines"`.
+## For developers
 
-## Hiding the color strip completely (optional)
-
-1. With WoW running, run **Diagnose.bat** and type something in chat while it runs.
-2. Look at its last section, "Window capture test":
-   - **works … strip readable: True**: set `"capture": "window"` and `"hide_strip": true` in `settings.json`. A small black bar then covers the strip, and GuildLingo reads WoW's picture underneath it.
-   - **BLACK image**: Windows can't read WoW's picture this way on your PC. Leave both settings as they are; the strip still only flashes while sending.
-
-## Comparing translation models
-
-- **Prompt Lab.bat** compares `qwen3:8b` and `qwen3:14b`.
-- **Prompt Lab (TranslateGemma).bat** compares Google's dedicated translation models. Download them yourself first with `ollama pull translategemma:4b` and `ollama pull translategemma:12b`.
-- To switch models, set `"model"` in `settings.json`.
-
-## Your glossary and log
-
-The window's first line shows where your files are (usually `%APPDATA%\GuildLingo`):
-
-- **`glossary.json`**: add your guild's nicknames and slang. Example:
-  ```json
-  {
-    "keep_names": ["Chuy", "Lupita"],
-    "es": { "jalas": "you in? / you coming?", "la banda": "our raid group" }
-  }
-  ```
-  Restart GuildLingo after editing.
-- **`log\`**: one file per day with every translation. It stays on your PC.
-- **`settings.json`**: set `"model": "qwen3:14b"` here if you ever want the bigger model.
-
-## Please check
-
-- [ ] A guildie's Spanish line gets a sensible English line under it within about 1–2 seconds.
-- [ ] Your own lines aren't translated. After you say something once, it knows your exact name.
-- [ ] A Spanish Trade line with an item link keeps the link exactly.
-- [ ] No camera stutter in WoW while it runs.
-- [ ] Quit WoW, wait a minute, and run `ollama ps` in a terminal: no model should be listed.
-
-`Start Bridge Test.bat` and `Diagnose.bat` are still included for troubleshooting.
+See `CLAUDE.md`, plus `docs/superpowers/` for the design and plans.
+- Python tests: `cd app && python -m pytest -q`
+- Lua tests: `luajit addon/tests/test_bridge.lua && luajit addon/tests/test_core.lua`

@@ -88,3 +88,16 @@ def test_links_shown_as_names():
     m, _ = model()
     m.add(res(english="Selling |cnIQ1:|Hitem:4234::::::::60:1488:::::::::|h[Heavy Leather]|h|r cheap"))
     assert m.visible_lines()[0].english == "Selling [Heavy Leather] cheap"
+
+
+def test_reply_panel_shows_and_expires():
+    from guildlingo.replies import ReplyResult
+    m, c = model()
+    assert m.reply_panel() is None
+    m.set_reply(ReplyResult("GUILD", "es", ["¡sí! ¿a qué hora?", "parte dos"], "yes! what time?"))
+    panel = m.reply_panel()
+    assert panel == ["→ Guild: ¡sí! ¿a qué hora?", "Says back: yes! what time?", "Ctrl+V ready (part 1/2)"]
+    c.t += 31
+    assert m.reply_panel() is None
+    m.set_reply(ReplyResult("GUILD", "es", error="no translation: is Ollama running?"))
+    assert m.reply_panel() == ["→ Guild: no translation: is Ollama running?"]

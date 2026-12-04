@@ -14,6 +14,9 @@ BOX = "#101418"          # dark box behind each line
 TEXT = "#F2F2F2"
 ORIGINAL = "#AEB6C2"
 NOTES = "#8FE0D3"
+REPLY_BOX = "#17302D"
+REPLY_TEXT = "#FFFFFF"
+REPLY_SUB = "#B9D9D3"
 FALLBACK_WIDTH = 480
 FALLBACK_ABOVE_BOTTOM = 300
 
@@ -81,10 +84,19 @@ class OverlayView:
             _no_activate(self.cover)
 
     # -- drawing
-    def _rebuild(self, lines, width: int) -> None:
+    def _rebuild(self, lines, width: int, panel=None) -> None:
         tk = self.tk
         for child in self.body.winfo_children():
             child.destroy()
+        if panel:
+            box = tk.Frame(self.body, bg=REPLY_BOX, padx=6, pady=3)
+            for i, text in enumerate(panel):
+                tk.Label(box, text=text, fg=REPLY_TEXT if i == 0 else REPLY_SUB, bg=REPLY_BOX,
+                         font=("Segoe UI", 10, "bold" if i == 0 else "normal"), anchor="w", justify="left",
+                         wraplength=max(100, width - 16)).pack(side="top", anchor="w", fill="x")
+            self._panel_box = box
+        else:
+            self._panel_box = None
         for line in lines:
             row = tk.Frame(self.body, bg=BOX, padx=6, pady=2)
             row.pack(fill="x", pady=1)
@@ -107,6 +119,8 @@ class OverlayView:
                     widgets.append(notes)
             for w in widgets:
                 w.bind("<Button-1>", lambda _e, i=line.id: self._click(i))
+        if self._panel_box is not None:
+            self._panel_box.pack(fill="x", pady=(3, 1))  # reply box sits under the translations
 
     def _click(self, line_id: int) -> None:
         self.model.toggle(line_id)
@@ -132,14 +146,15 @@ class OverlayView:
             self.cover.deiconify()
 
         lines = self.model.visible_lines()
-        if not lines:
+        panel = self.model.reply_panel()
+        if not lines and not panel:
             self._hide()
             return
         geo = self.model.geometry()
         width = geo[2] if geo else 480
-        signature = (tuple((l.id, l.expanded) for l in lines), width)
+        signature = (tuple((l.id, l.expanded) for l in lines), width, tuple(panel or ()))
         if signature != self._signature:
-            self._rebuild(lines, width)
+            self._rebuild(lines, width, panel)
             self._signature = signature
         self.root.update_idletasks()
         height = self.body.winfo_reqheight()

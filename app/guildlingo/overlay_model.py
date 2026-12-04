@@ -50,6 +50,9 @@ class OverlayModel:
         self.frame: ChatFrame | None = None
         self._lines: list[Line] = []
         self._ids = itertools.count(1)
+        self._reply = None
+        self._reply_at = 0.0
+        self.reply_seconds = 30
 
     def add(self, result, notes: list[str] | None = None) -> None:
         letter, color = channel_style(result.msg.channel)
@@ -64,6 +67,24 @@ class OverlayModel:
         for line in self._lines:
             if line.id == line_id:
                 line.expanded = not line.expanded
+
+    def set_reply(self, result) -> None:
+        self._reply, self._reply_at = result, self.clock()
+
+    def reply_panel(self) -> list[str] | None:
+        """Lines for the reply box under the translations, or None."""
+        r = self._reply
+        if r is None or self.clock() - self._reply_at >= self.reply_seconds:
+            return None
+        from .replies import target_label
+        if r.error:
+            return [f"→ {target_label(r.target)}: {r.error}"]
+        out = [f"→ {target_label(r.target)}: {visible_text(r.parts[r.part_index])}"]
+        if r.back:
+            out.append(f"Says back: {visible_text(r.back)}")
+        part = f" (part {r.part_index + 1}/{len(r.parts)})" if len(r.parts) > 1 else ""
+        out.append(f"Ctrl+V ready{part}")
+        return out
 
     def visible_lines(self) -> list[Line]:
         now = self.clock()

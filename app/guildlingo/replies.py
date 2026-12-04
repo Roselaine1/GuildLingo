@@ -58,16 +58,26 @@ class WinClipboard:
     """Windows clipboard through pywin32 (already required by GuildLingo)."""
 
     def _write(self, text: str | None) -> None:
+        import time
+
         import win32clipboard
         import win32con
 
-        win32clipboard.OpenClipboard()
-        try:
-            win32clipboard.EmptyClipboard()
-            if text:
-                win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, text)
-        finally:
-            win32clipboard.CloseClipboard()
+        for _ in range(5):  # another program may hold the clipboard for a moment
+            try:
+                win32clipboard.OpenClipboard()
+            except Exception:
+                time.sleep(0.05)
+                continue
+            try:
+                win32clipboard.EmptyClipboard()
+                if text:
+                    win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, text)
+                return
+            except Exception:
+                return
+            finally:
+                win32clipboard.CloseClipboard()
 
     def clear(self) -> None:
         self._write(None)

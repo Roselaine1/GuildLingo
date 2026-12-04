@@ -130,3 +130,41 @@ def test_callbacks_get_results_and_frames():
                 on_result=results.append, on_frame=frames.append)
     a.step()
     assert frames == [ChatFrame(1, 2, 3, 4, True)] and results[0].english.startswith("No way dude")
+
+
+class FakeReplier:
+    def __init__(self):
+        self.requests, self.own = [], []
+
+    def handle_request(self, req):
+        from guildlingo.replies import ReplyResult
+        self.requests.append(req)
+        return ReplyResult(req.target, "es", ["¡sí! ¿a qué hora?"], "yes! what time?")
+
+    def on_own_line(self, msg):
+        self.own.append(msg)
+        return None
+
+
+class OwnAwareTranslator(FakeTranslator):
+    def is_own(self, msg):
+        return msg.sender == "Ana Torres" or msg.channel == "WHISPER_INFORM"
+
+
+def test_reply_request_goes_to_replier_and_is_shown():
+    from guildlingo.messages import ReplyRequest
+    out, replies = [], []
+    rep = FakeReplier()
+    a = LiveApp(FakeLoop([[ReplyRequest("GUILD", "yes! what time?")]]), OwnAwareTranslator(), FakeClient(),
+                out=out.append, clock=Clock(), threaded=False, replier=rep, on_reply=replies.append)
+    a.step()
+    assert rep.requests and replies[0].parts == ["¡sí! ¿a qué hora?"]
+    assert any("¡sí! ¿a qué hora?" in l and "Ctrl+V" in l for l in out) and any("says back" in l for l in out)
+
+
+def test_own_lines_go_to_replier():
+    rep = FakeReplier()
+    a = LiveApp(FakeLoop([[ChatMessage("GUILD", "Ana Torres", "¡sí! ¿a qué hora?")]]), OwnAwareTranslator(),
+                FakeClient(), out=[].append, clock=Clock(), threaded=False, replier=rep)
+    a.step()
+    assert rep.own and rep.own[0].text == "¡sí! ¿a qué hora?"

@@ -9,7 +9,7 @@ import queue
 import threading
 import time
 
-from .messages import CALIBRATION_TEXT, Calibration, ChatFrame, ChatMessage, Identity
+from .messages import CALIBRATION_TEXT, Calibration, ChatFrame, ChatMessage, Identity, ReplyRequest
 
 UNLOAD_AFTER = 60.0
 INDENT = " " * 13  # width of "HH:MM:SS.mmm "
@@ -26,9 +26,10 @@ def format_result(r) -> str:
 
 class LiveApp:
     def __init__(self, loop, translator, client, out=print, clock=time.monotonic, threaded: bool = True,
-                 on_result=None, on_frame=None):
+                 on_result=None, on_frame=None, replier=None, on_reply=None):
         self.loop, self.translator, self.client = loop, translator, client
         self.on_result, self.on_frame = on_result, on_frame
+        self.replier, self.on_reply = replier, on_reply
         self.out, self.clock = out, clock
         self.threaded = threaded
         self._last_status = None
@@ -43,27 +44,54 @@ class LiveApp:
             threading.Thread(target=self._worker, daemon=True).start()
 
     # -- translation work (a slow model never stalls the 30 Hz bridge loop)
+    def _work(self, kind: str, item):
+        if kind == "chat":
+            return self.translator.handle(item)
+        if kind == "reply":
+            return self.replier.handle_request(item)
+        if kind == "own":
+            return self.replier.on_own_line(item)
+        return None
+
     def _worker(self) -> None:
         while True:
-            msg = self._jobs.get()
-            self._results.put(self.translator.handle(msg))
+            kind, item = self._jobs.get()
+            self._results.put((kind, self._work(kind, item)))
 
-    def _submit(self, msg: ChatMessage) -> None:
+    def _submit(self, msg, kind: str = "chat") -> None:
         if self.threaded:
-            self._jobs.put(msg)
+            self._jobs.put((kind, msg))
         else:
-            r = self.translator.handle(msg)
-            if r is not None:
-                self._show(r)
+            self._deliver(kind, self._work(kind, msg))
+
+    def _deliver(self, kind: str, r) -> None:
+        if r is None:
+            return
+        if kind == "chat":
+            self._show(r)
+        else:
+            self._show_reply(r)
+
+    def _show_reply(self, r) -> None:
+        from .replies import target_label
+        if r.error:
+            self.out(f"-- reply to {target_label(r.target)}: {r.error}")
+        else:
+            part = f", part {r.part_index + 1}/{len(r.parts)}" if len(r.parts) > 1 else ""
+            self.out(f"{INDENT}⇢ {target_label(r.target)} ({r.lang}): {r.parts[r.part_index]}   [Ctrl+V ready{part}]")
+            if r.back and r.part_index == 0:
+                self.out(f"{INDENT}  says back: {r.back}")
+        if self.on_reply:
+            self.on_reply(r)
 
     def _drain_results(self) -> None:
         while True:
             try:
-                r = self._results.get_nowait()
+                item = self._results.get_nowait()
             except queue.Empty:
                 return
-            if r is not None:
-                self._show(r)
+            kind, r = item
+            self._deliver(kind, r)
 
     def _show(self, r) -> None:
         self.out(format_result(r))
@@ -109,8 +137,14 @@ class LiveApp:
                     self.on_frame(msg)
             elif isinstance(msg, Calibration):
                 self.out(f"{_stamp()} calibration received ({'ok' if msg.text == CALIBRATION_TEXT else 'MISMATCH'})")
+            elif isinstance(msg, ReplyRequest):
+                if self.replier is not None:
+                    self.out(f"{_stamp()} /tr → {msg.target}: {msg.english}")
+                    self._submit(msg, "reply")
             elif isinstance(msg, ChatMessage):
                 self.out(f"{_stamp()} [{msg.channel}] {msg.sender}: {msg.text}")
+                if self.replier is not None and hasattr(self.translator, "is_own") and self.translator.is_own(msg):
+                    self._submit(msg, "own")
                 self._submit(msg)
         self._drain_results()
         if self.loop.status != self._last_status:
@@ -175,7 +209,21 @@ def main() -> None:
     if view is not None:
         on_result = lambda r: model.add(r, notes=translator.glossary.hints(visible_text(r.msg.text), r.lang))
         on_frame = model.set_frame
-    app = LiveApp(loop, translator, client, out=lambda s: print(s, flush=True), on_result=on_result, on_frame=on_frame)
+    from .replies import Replier, WinClipboard
+    replier = Replier(client, translator, WinClipboard(), reply_as=settings.get("reply_as", "woman"))
+
+    def on_reply(r):
+        if view is not None:
+            model.set_reply(r)
+        if not r.error:
+            try:
+                import winsound
+                winsound.MessageBeep(0x40)  # soft "asterisk" sound: reply is on the clipboard
+            except Exception:
+                pass
+
+    app = LiveApp(loop, translator, client, out=lambda s: print(s, flush=True), on_result=on_result,
+                  on_frame=on_frame, replier=replier, on_reply=on_reply)
     print(f"GuildLingo live ({settings['model']}). Your glossary and log: {d}", flush=True)
     if settings.get("translate_my_own_lines"):
         print("TEST MODE: your own lines are translated too (settings.json: translate_my_own_lines)", flush=True)

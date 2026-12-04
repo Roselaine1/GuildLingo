@@ -9,7 +9,7 @@ import queue
 import threading
 import time
 
-from .messages import CALIBRATION_TEXT, Calibration, ChatMessage, Identity
+from .messages import CALIBRATION_TEXT, Calibration, ChatFrame, ChatMessage, Identity
 
 UNLOAD_AFTER = 60.0
 INDENT = " " * 13  # width of "HH:MM:SS.mmm "
@@ -25,8 +25,10 @@ def format_result(r) -> str:
 
 
 class LiveApp:
-    def __init__(self, loop, translator, client, out=print, clock=time.monotonic, threaded: bool = True):
+    def __init__(self, loop, translator, client, out=print, clock=time.monotonic, threaded: bool = True,
+                 on_result=None, on_frame=None):
         self.loop, self.translator, self.client = loop, translator, client
+        self.on_result, self.on_frame = on_result, on_frame
         self.out, self.clock = out, clock
         self.threaded = threaded
         self._last_status = None
@@ -52,7 +54,7 @@ class LiveApp:
         else:
             r = self.translator.handle(msg)
             if r is not None:
-                self.out(format_result(r))
+                self._show(r)
 
     def _drain_results(self) -> None:
         while True:
@@ -61,7 +63,12 @@ class LiveApp:
             except queue.Empty:
                 return
             if r is not None:
-                self.out(format_result(r))
+                self._show(r)
+
+    def _show(self, r) -> None:
+        self.out(format_result(r))
+        if self.on_result:
+            self.on_result(r)
 
     def _background(self, fn) -> None:
         """Loading a model takes seconds; never make the bridge loop wait for it."""
@@ -97,6 +104,9 @@ class LiveApp:
         for msg in self.loop.step():
             if isinstance(msg, Identity):
                 self.translator.set_own_name(msg.name)
+            elif isinstance(msg, ChatFrame):
+                if self.on_frame:
+                    self.on_frame(msg)
             elif isinstance(msg, Calibration):
                 self.out(f"{_stamp()} calibration received ({'ok' if msg.text == CALIBRATION_TEXT else 'MISMATCH'})")
             elif isinstance(msg, ChatMessage):
@@ -141,16 +151,39 @@ def main() -> None:
         saved = None
     loop = BridgeLoop(WowWindowCapture(), initial_geometry=saved,
                       on_geometry=lambda g: geo_file.write_text(json.dumps(list(g)), encoding="utf-8"))
-    app = LiveApp(loop, translator, client, out=lambda s: print(s, flush=True))
+    capture = loop.source
+    view = None
+    if settings.get("overlay", True):
+        try:
+            from .overlay_model import OverlayModel
+            from .overlay_view import OverlayView
+            from .textclean import visible_text
+            model = OverlayModel(settings.get("overlay_seconds", 30), settings.get("popup_seconds", 8),
+                                 settings.get("overlay_lines", 6))
+            view = OverlayView(model, capture, cover_strip=bool(settings.get("hide_strip")))
+        except Exception as e:  # no tkinter, or not on Windows: keep the console
+            print(f"-- overlay unavailable ({e}); translations stay in this window", flush=True)
+            view = None
+    on_result = on_frame = None
+    if view is not None:
+        on_result = lambda r: model.add(r, notes=translator.glossary.hints(visible_text(r.msg.text), r.lang))
+        on_frame = model.set_frame
+    app = LiveApp(loop, translator, client, out=lambda s: print(s, flush=True), on_result=on_result, on_frame=on_frame)
     print(f"GuildLingo live ({settings['model']}). Your glossary and log: {d}", flush=True)
     if settings.get("translate_my_own_lines"):
         print("TEST MODE: your own lines are translated too (settings.json: translate_my_own_lines)", flush=True)
     print("Log in to WoW; Ctrl+C to stop.", flush=True)
     try:
-        while True:
-            started = time.monotonic()
-            app.step()
-            time.sleep(max(0.0, 1 / 30 - (time.monotonic() - started)))
+        if view is not None:
+            def tick():
+                app.step()
+                view.pitch = loop.cell_px or (loop._last_geo[0] if loop._last_geo else None)
+            view.run(tick)
+        else:
+            while True:
+                started = time.monotonic()
+                app.step()
+                time.sleep(max(0.0, 1 / 30 - (time.monotonic() - started)))
     except KeyboardInterrupt:
         pass
     finally:

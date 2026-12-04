@@ -17,7 +17,9 @@ def data_dir() -> Path:
 
 def load_settings() -> dict:
     p = data_dir() / "settings.json"
-    defaults = {"model": "qwen3:8b", "ollama_url": "http://127.0.0.1:11434", "translate_my_own_lines": False}
+    defaults = {"model": "qwen3:8b", "ollama_url": "http://127.0.0.1:11434", "translate_my_own_lines": False,
+                "overlay": True, "overlay_seconds": 30, "popup_seconds": 8, "overlay_lines": 6,
+                "capture": "screen", "hide_strip": False}
     if p.exists():
         try:
             defaults.update(json.loads(p.read_text(encoding="utf-8")))

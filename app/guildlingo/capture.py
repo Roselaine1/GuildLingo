@@ -7,6 +7,20 @@ import numpy as np
 
 
 class CaptureSource(Protocol):
+    def client_rect(self) -> tuple[int, int, int, int] | None:
+        """WoW's client area on screen (x, y, width, height), or None when WoW isn't running or is minimized."""
+        w = self._win32gui
+        hwnd = self._find_window()
+        if not hwnd or w.IsIconic(hwnd):
+            return None
+        left, top = w.ClientToScreen(hwnd, (0, 0))
+        _l, _t, r, b = w.GetClientRect(hwnd)
+        return left, top, r, b
+
+    def is_foreground(self) -> bool:
+        hwnd = self._find_window()
+        return bool(hwnd) and self._win32gui.GetForegroundWindow() == hwnd
+
     def grab(self) -> np.ndarray | None: ...
 
 

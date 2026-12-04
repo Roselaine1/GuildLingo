@@ -120,3 +120,13 @@ def test_warm_does_not_block_the_loop():
                 clock=Clock(), threaded=True)
     t = time.monotonic(); a.step(); assert time.monotonic() - t < 0.2
     time.sleep(0.7); assert client.warmed == 1
+
+
+def test_callbacks_get_results_and_frames():
+    from guildlingo.messages import ChatFrame
+    results, frames = [], []
+    a = LiveApp(FakeLoop([[ChatFrame(1, 2, 3, 4, True), ChatMessage("GUILD", "C R", "nmms wey ya llegue alv")]]),
+                FakeTranslator(), FakeClient(), out=[].append, clock=Clock(), threaded=False,
+                on_result=results.append, on_frame=frames.append)
+    a.step()
+    assert frames == [ChatFrame(1, 2, 3, 4, True)] and results[0].english.startswith("No way dude")

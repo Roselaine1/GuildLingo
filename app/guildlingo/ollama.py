@@ -24,8 +24,19 @@ class Translation:
     tone: str | None = None
 
 
+LANGUAGES = {
+    "es": "casual Mexican Spanish", "pt": "casual Brazilian Portuguese", "de": "casual German",
+    "fr": "casual French", "it": "casual Italian", "pl": "casual Polish", "tr": "casual Turkish",
+    "ru": "casual Russian", "ko": "casual Korean", "zh": "casual Chinese",
+}
+
+OUT_SYSTEM = ("You translate a World of Warcraft player's English chat message into {language}, the way young "
+              "gamers really type in chat: short, relaxed, everyday words, gamer terms where natural (tank, healer, "
+              "dps, pull, dungeon/raid words people use). Not formal, not textbook.{gender} Keep placeholders like "
+              "⟦1⟧ exactly. Keep player names as they are. Reply with only the translated message.")
+
 _TAG = re.compile(r"\s*\[(?:joking|teasing|sarcastic|angry|affectionate)[^\]]*\]\s*$", re.IGNORECASE)
-_PREFIX = re.compile(r"^\s*(?:english\s*)?translation\s*:\s*", re.IGNORECASE)
+_PREFIX = re.compile(r"^\s*(?:english|spanish|portuguese|german|french)?\s*(?:translation)?\s*:\s*", re.IGNORECASE)
 
 
 def clean_reply(text: str) -> str:
@@ -34,7 +45,7 @@ def clean_reply(text: str) -> str:
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     if not lines:
         return ""
-    if len(lines) > 1 and re.fullmatch(r"(?:english\s*)?translation\s*:?", lines[0], re.IGNORECASE):
+    if len(lines) > 1 and re.fullmatch(r"(?:english|spanish)?\s*(?:translation)?\s*:?", lines[0], re.IGNORECASE):
         lines = lines[1:]
     text = _PREFIX.sub("", lines[0] if len(lines) == 1 else " ".join(lines))
     text = _TAG.sub("", text).strip()
@@ -102,6 +113,30 @@ class OllamaClient:
         except (KeyError, TypeError):
             return None
         return Translation(lang_hint, english) if english else None
+
+    def translate_outgoing(self, english: str, lang: str, context: list[str], reply_as: str | None = "woman",
+                           strict: bool = False) -> str | None:
+        language = LANGUAGES.get(lang, f"casual {lang}")
+        gender = (" The player is a woman: use feminine forms when talking about herself "
+                  "(lista, cansada, contenta).") if reply_as == "woman" else ""
+        user = ""
+        if context:
+            user += "Recent lines in this channel (for tone, do not translate):\n" + "\n".join(context) + "\n\n"
+        if strict:
+            user += f"Your previous answer was still in English. Write it in {language}.\n"
+        user += f"Translate: {english}"
+        payload = {
+            "model": self.model, "think": False, "stream": False, "keep_alive": "30m",
+            "options": {"num_ctx": 4096, "temperature": 0.3},
+            "messages": [{"role": "system", "content": OUT_SYSTEM.format(language=language, gender=gender)},
+                         {"role": "user", "content": user}],
+        }
+        out = self._call("/api/chat", payload)
+        try:
+            text = clean_reply(out["message"]["content"]) if out else ""
+        except (KeyError, TypeError):
+            return None
+        return text or None
 
     def warm(self) -> None:
         self._call("/api/generate", {"model": self.model, "prompt": "", "keep_alive": "30m"})

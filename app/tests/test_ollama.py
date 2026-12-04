@@ -87,3 +87,27 @@ def test_strict_retry_prompt():
     OllamaClient(post=post).translate_incoming("nmms wey", "es", ["nmms = no way"], [], set(), strict=True)
     user = post.calls[0][1]["messages"][-1]["content"]
     assert "nmms = no way" in user and "must be in English" in user
+
+
+def test_outgoing_prompt():
+    post = FakePost(text_reply("¡sí! ¿a qué hora? nomás reparo y voy"))
+    out = OllamaClient(post=post).translate_outgoing("yes! what time? I need to repair first", "es",
+                                                     ["Luis Vega: ¿vienes a la banda?"], reply_as="woman")
+    assert out == "¡sí! ¿a qué hora? nomás reparo y voy"
+    system, user = post.calls[0][1]["messages"][0]["content"], post.calls[0][1]["messages"][-1]["content"]
+    assert "Mexican Spanish" in system and "casual" in system and "feminine" in system
+    assert "Luis Vega: ¿vienes a la banda?" in user and user.rstrip().endswith("yes! what time? I need to repair first")
+    assert "format" not in post.calls[0][1]
+
+
+def test_outgoing_other_language_and_neutral():
+    post = FakePost(text_reply("bora!"))
+    OllamaClient(post=post).translate_outgoing("let's go!", "pt", [], reply_as=None)
+    system = post.calls[0][1]["messages"][0]["content"]
+    assert "Brazilian Portuguese" in system and "feminine" not in system
+
+
+def test_outgoing_cleanup_and_offline():
+    post = FakePost(text_reply('Spanish: "listo, voy"'))
+    assert OllamaClient(post=post).translate_outgoing("ready, coming", "es", []) == "listo, voy"
+    assert OllamaClient(post=FakePost(exc=URLError("x"))).translate_outgoing("ready", "es", []) is None

@@ -27,7 +27,8 @@ Live chat translator for **World of Warcraft: Forever**. There are two parts:
 - `app/guildlingo/`:
   - `protocol`, `messages`, `reassembler`, `decoder`, `capture`: the pixel bridge
   - `langguess`, `glossary`, `textclean`, `ollama`, `translator`, `storage`: translation
-  - `live`: the console app
+  - `live`: the app (console + overlay)
+  - `overlay_model`, `overlay_view`: the overlay (logic, tkinter window)
   - `promptlab`, `diagnose`: tools
 - `tests/vectors/`: shared Lua/Python test vectors. Regenerate with `app/tools/make_vectors.py`.
 - `docs/superpowers/`: design (`specs/`) and implementation plans (`plans/`).

@@ -1,6 +1,6 @@
-# GuildLingo 0.2.7: live translation in a console window
+# GuildLingo 0.3.0: live translation in an overlay over your WoW chat
 
-Chat from WoW is translated by your local model (Ollama, `qwen3:8b`) and printed in a window next to the game. The overlay over your chat frame comes in the next version.
+Chat from WoW is translated by your local model (Ollama, `qwen3:8b`) and shown in a thin strip right above your WoW chat frame. The console window shows the same lines and status.
 
 ## 1. Install or update the addon
 
@@ -40,6 +40,30 @@ Double-click **`Start GuildLingo.bat`** and leave the window open next to WoW. S
 - Laughter such as "jajaja" shows as "(laughing)".
 - Lines seen before come from memory instantly.
 - The first translation after starting can take a few seconds while the model loads.
+
+## The overlay
+
+- English lines appear just above your chat frame as `[G] Name:` (in the channel's chat color), with the English underneath. They fade after 30 seconds.
+- **Click a line** to show the original and the slang notes, and click it again to hide them. Clicking doesn't take focus away from WoW. Empty space passes clicks through to the game.
+- If your chat frame is hidden or faded (for example by your UI addon), only new lines pop up for 8 seconds.
+- The overlay hides whenever WoW isn't the window in front.
+- It needs WoW in **windowed** or **windowed (fullscreen)** mode.
+- To stop GuildLingo, close its console window.
+
+Settings in `settings.json`: `"overlay"` (true/false), `"overlay_seconds"`, `"popup_seconds"`, `"overlay_lines"`.
+
+## Hiding the color strip completely (optional)
+
+1. With WoW running, run **Diagnose.bat** and type something in chat while it runs.
+2. Look at its last section, "Window capture test":
+   - **works … strip readable: True**: set `"capture": "window"` and `"hide_strip": true` in `settings.json`. A small black bar then covers the strip, and GuildLingo reads WoW's picture underneath it.
+   - **BLACK image**: Windows can't read WoW's picture this way on your PC. Leave both settings as they are; the strip still only flashes while sending.
+
+## Comparing translation models
+
+- **Prompt Lab.bat** compares `qwen3:8b` and `qwen3:14b`.
+- **Prompt Lab (TranslateGemma).bat** compares Google's dedicated translation models. Download them yourself first with `ollama pull translategemma:4b` and `ollama pull translategemma:12b`.
+- To switch models, set `"model"` in `settings.json`.
 
 ## Your glossary and log
 

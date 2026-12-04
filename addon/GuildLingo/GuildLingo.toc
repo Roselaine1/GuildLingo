@@ -2,7 +2,7 @@
 ## Title: GuildLingo
 ## Notes: Chat bridge for the GuildLingo translator
 ## Author: Roselaine1
-## Version: 0.2.7
+## Version: 0.3.0
 
 Bridge.lua
 Core.lua

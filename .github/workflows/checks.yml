@@ -1,0 +1,19 @@
+# Made by StealthCombatUI/shared/sync.py: edit it there, not here.
+name: Code checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.1 and luacheck
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q lua5.1 luarocks >/dev/null
+          sudo luarocks install luacheck >/dev/null
+      - name: Only Lua 5.1 (the game's Lua), nothing newer
+        run: python3 addon/tests/checks/lua51_check.py addon/GuildLingo
+      - name: No unused variables or functions
+        run: luacheck addon/GuildLingo -q
+      - name: No shared functions that nothing calls
+        run: python3 addon/tests/checks/dead_exports.py addon/GuildLingo addon/tests

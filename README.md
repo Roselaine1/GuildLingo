@@ -80,3 +80,7 @@ The console window's first line shows the folder (usually `%APPDATA%\GuildLingo`
 See `CLAUDE.md`, plus `docs/superpowers/` for the design and plans.
 - Python tests: `cd app && python -m pytest -q`
 - Lua tests: `luajit addon/tests/test_bridge.lua && luajit addon/tests/test_core.lua`
+
+## Code checks
+
+Every push runs `.github/workflows/checks.yml`: `python3 addon/tests/checks/lua51_check.py addon/GuildLingo` (nothing newer than the game's Lua 5.1), `luacheck addon/GuildLingo` (unused variables and functions; settings in `.luacheckrc`) and `python3 addon/tests/checks/dead_exports.py addon/GuildLingo addon/tests` (functions shared between files that nothing calls). These files are copies: the one copy lives in StealthCombatUI's `shared/` folder, and `shared/sync.py` updates them here.

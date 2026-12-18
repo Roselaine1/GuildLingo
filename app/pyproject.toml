@@ -9,7 +9,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy", "mss", "pywin32; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pillow"]  # pillow: the tests read real screen captures
 
 [tool.setuptools]
 packages = ["guildlingo"]

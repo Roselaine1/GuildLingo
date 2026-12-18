@@ -20,7 +20,7 @@ jobs:
       - name: Set up the tests
         run: |
           sudo apt-get install -y -q luajit >/dev/null
-          pip install -q numpy mss pytest
+          pip install -q numpy mss pytest pillow
       - name: Test (luajit addon/tests/test_bridge.lua)
         run: luajit addon/tests/test_bridge.lua
       - name: Test (luajit addon/tests/test_core.lua)

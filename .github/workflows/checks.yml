@@ -17,3 +17,13 @@ jobs:
         run: luacheck addon/GuildLingo -q
       - name: No shared functions that nothing calls
         run: python3 addon/tests/checks/dead_exports.py addon/GuildLingo addon/tests
+      - name: Set up the tests
+        run: |
+          sudo apt-get install -y -q luajit >/dev/null
+          pip install -q numpy mss pytest
+      - name: Test (luajit addon/tests/test_bridge.lua)
+        run: luajit addon/tests/test_bridge.lua
+      - name: Test (luajit addon/tests/test_core.lua)
+        run: luajit addon/tests/test_core.lua
+      - name: Test (cd app && python3 -m pytest -q)
+        run: cd app && python3 -m pytest -q

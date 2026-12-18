@@ -5,7 +5,7 @@
 # Looks at every .lua file under the folder except tests and dev tools (tests, test, dev, tools,
 # spike, snestools) and any extra folders named. If luac5.1 is installed it also compiles each file
 # with the real Lua 5.1, which catches every newer-Lua syntax.
-# This file is shared by all of Rose's addons: edit it in StealthCombatUI/shared/checks and copy it
+# The one copy of this file is StealthCombatUI/shared/checks: edit it there and copy it
 # out with shared/sync.py.
 import re, sys, os, shutil, subprocess
 root = sys.argv[1] if len(sys.argv) > 1 else "."

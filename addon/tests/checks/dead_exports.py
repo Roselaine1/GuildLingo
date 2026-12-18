@@ -13,7 +13,7 @@ signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 DEF = re.compile(r'^\s*(?:function\s+([A-Za-z_][\w]*)[.:]([A-Za-z_]\w*)\s*\(|([A-Za-z_][\w]*)\.([A-Za-z_]\w*)\s*=[^=])')
 
-SKIP = {'.git', 'tests', 'test', 'dev', 'tools', 'spike', 'snestools', 'node_modules', 'build'}
+SKIP = {'.git', 'tests', 'test', 'dev', 'tools', 'spike', 'snestools', 'node_modules', 'build', 'vendor'}  # vendor: other people's code
 
 def lua_files(d, skip=True):
     out = []

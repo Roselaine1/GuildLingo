@@ -24,6 +24,7 @@ Live chat translator for **World of Warcraft: Forever**. There are two parts:
 - `addon/GuildLingo/`:
   - `Bridge.lua`: encoder, byte-identical to the Python protocol
   - `Core.lua`: strip, send queue, chat capture
+  - `Hidden.lua`: hidden-value (secret) checks, a copy of a file shared with other addons (its original and `sync.py` live in the StealthCombatUI repo's `shared/` folder)
 - `app/guildlingo/`:
   - `protocol`, `messages`, `reassembler`, `decoder`, `capture`: the pixel bridge
   - `langguess`, `glossary`, `textclean`, `ollama`, `translator`, `storage`: translation

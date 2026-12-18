@@ -4,6 +4,7 @@ local realGsub = string.gsub
 string.gsub = function(s, ...) if type(s) == "string" and s:find("SECRET", 1, true) then error("attempt to use a secret value") end return realGsub(s, ...) end
 local stubs = dofile("addon/tests/wow_stubs.lua")
 local ns = {}
+assert(loadfile("addon/GuildLingo/Hidden.lua"))("GuildLingo", ns)
 assert(loadfile("addon/GuildLingo/Bridge.lua"))("GuildLingo", ns)
 assert(loadfile("addon/GuildLingo/Core.lua"))("GuildLingo", ns)
 local Core, Bridge = ns.Core, ns.Bridge

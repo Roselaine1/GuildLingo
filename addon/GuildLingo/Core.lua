@@ -159,7 +159,8 @@ function Core.OnEvent(event, text, sender, _, _, _, _, _, _, channelBaseName, _,
     return
   end
   -- In dungeons and raids chat payloads are secret values; touching them errors.
-  if issecretvalue and (issecretvalue(text) or issecretvalue(sender) or issecretvalue(channelBaseName) or issecretvalue(guid)) then
+  local hidden = ns.Hidden.Is   -- (Hidden.lua: shared with other addons)
+  if hidden(text) or hidden(sender) or hidden(channelBaseName) or hidden(guid) then
     return
   end
   local key = Core.ChannelKey(event, channelBaseName)
@@ -188,7 +189,7 @@ function Core.ChatFrameGeometry()
   local left, top, w, h = f:GetLeft(), f:GetTop(), f:GetWidth(), f:GetHeight()
   local scale, alpha, visible = f:GetEffectiveScale(), f:GetEffectiveAlpha(), f:IsVisible()
   for _, v in ipairs({ left, top, w, h, scale, alpha }) do
-    if v == nil or (issecretvalue and issecretvalue(v)) or type(v) ~= "number" then return nil end
+    if not ns.Hidden.Num(v) then return nil end
   end
   local _, physH = GetPhysicalScreenSize()
   local k = scale * physH / 768

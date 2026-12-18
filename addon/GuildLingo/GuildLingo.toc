@@ -4,5 +4,6 @@
 ## Author: Roselaine1
 ## Version: 0.4.0
 
+Hidden.lua
 Bridge.lua
 Core.lua

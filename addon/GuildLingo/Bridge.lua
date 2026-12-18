@@ -6,7 +6,7 @@ ns.Bridge = ns.Bridge or {}
 local Bridge = ns.Bridge
 
 local band, bxor, lshift, rshift = bit.band, bit.bxor, bit.lshift, bit.rshift
-local byte, char, gsub = string.byte, string.char, string.gsub
+local byte, gsub = string.byte, string.gsub
 
 Bridge.CELLS = 256
 Bridge.CELL_PX = 4 -- center must survive WoW being stretched to the screen
